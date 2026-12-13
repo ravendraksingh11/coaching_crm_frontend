@@ -355,23 +355,35 @@ export default function StudentRecord() {
                   )?.[1];
                   return (
                     <article className="student-record-question" key={question.id}>
-                      <h3>Question {index + 1}</h3>
-                      <QuestionContent content={question.question} />
-                      <ul className="student-record-options">
-                        {answerOptions.map(([letter, key]) =>
-                          question[key] ? (
-                            <li
-                              key={letter}
-                              className={letter === correctOption ? "correct-answer" : ""}
-                            >
-                              <strong>{letter}.</strong> {question[key]}
-                              {letter === correctOption && " · Correct answer"}
-                            </li>
-                          ) : null,
-                        )}
-                      </ul>
-                      {(!correctAnswer || !question[correctAnswer]) && (
-                        <p className="error">Correct answer is not available.</p>
+                      {question.content_type === "PARAGRAPH" ? (
+                        <p style={{ whiteSpace: "pre-wrap" }}>{question.question}</p>
+                      ) : (
+                        <>
+                          <h3>
+                            Question{" "}
+                            {activeTest.questions
+                              .slice(0, index + 1)
+                              .filter((item) => item.content_type !== "PARAGRAPH")
+                              .length}
+                          </h3>
+                          <QuestionContent content={question.question} />
+                          <ul className="student-record-options">
+                            {answerOptions.map(([letter, key]) =>
+                              question[key] ? (
+                                <li
+                                  key={letter}
+                                  className={letter === correctOption ? "correct-answer" : ""}
+                                >
+                                  <strong>{letter}.</strong> {question[key]}
+                                  {letter === correctOption && " · Correct answer"}
+                                </li>
+                              ) : null,
+                            )}
+                          </ul>
+                          {(!correctAnswer || !question[correctAnswer]) && (
+                            <p className="error">Correct answer is not available.</p>
+                          )}
+                        </>
                       )}
                     </article>
                   );

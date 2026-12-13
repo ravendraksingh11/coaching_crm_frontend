@@ -169,6 +169,11 @@ export async function deleteInstituteTest(id) {
     return response.data;
 }
 
+export async function deleteInstituteTestItem(testId, itemId) {
+    const response = await api.delete(`/tests/${testId}/items/${itemId}`);
+    return response.data;
+}
+
 export async function getTeachers() {
     const response = await api.get("/institute/teachers");
     return response.data;

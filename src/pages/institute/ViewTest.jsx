@@ -39,13 +39,21 @@ export default function ViewTest() {
           </div>
         </section>
         <section className="dashboard-card">
-          <h2>Questions ({test.questions?.length || 0})</h2>
-          {test.questions?.map((question, index) => <article className="question-editor" key={question.id}>
-            <strong>{index + 1}.</strong>
-            <QuestionContent content={question.question} />
-            <p>A. {question.option_a} · B. {question.option_b} · C. {question.option_c} · D. {question.option_d}</p>
-            <small>Correct answer: {question.correct_option} · {question.marks} marks</small>
-          </article>)}
+          <h2>Questions ({test.questions?.filter((item) => item.content_type !== "PARAGRAPH").length || 0})</h2>
+          {test.questions?.map((item, index) => (
+            <article className="question-editor" key={item.id}>
+              {item.content_type === "PARAGRAPH" ? (
+                <p style={{ whiteSpace: "pre-wrap" }}>{item.question}</p>
+              ) : (
+                <>
+                  <strong>{test.questions.slice(0, index + 1).filter((entry) => entry.content_type !== "PARAGRAPH").length}.</strong>
+                  <QuestionContent content={item.question} />
+                  <p>A. {item.option_a} · B. {item.option_b} · C. {item.option_c} · D. {item.option_d}</p>
+                  <small>Correct answer: {item.correct_option} · {item.marks} marks</small>
+                </>
+              )}
+            </article>
+          ))}
         </section>
       </>}
     </div>

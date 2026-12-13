@@ -15,6 +15,7 @@ import {
   getInstituteTest,
   updateInstituteTest,
   deleteInstituteTest,
+  deleteInstituteTestItem,
 } from "../../api/institute.api";
 
 let nextQuestionKey = 0;
@@ -23,6 +24,7 @@ const createQuestionKey = () => `question-${nextQuestionKey++}`;
 
 const emptyQuestion = () => ({
   key: createQuestionKey(),
+  contentType: "QUESTION",
   question: "",
   optionA: "",
   optionB: "",
@@ -31,6 +33,15 @@ const emptyQuestion = () => ({
   correctOption: "A",
   marks: 1,
 });
+
+const emptyParagraph = () => ({
+  key: createQuestionKey(),
+  contentType: "PARAGRAPH",
+  question: "",
+});
+
+const isQuestion = (item) =>
+  (item.contentType || item.content_type || "QUESTION") === "QUESTION";
 
 function getDraftStorageKey() {
   const user = JSON.parse(localStorage.getItem("user") || "{}") || {};
@@ -81,6 +92,7 @@ export default function Tests({ createMode = false }) {
     [emptyQuestion()],
   );
   const [saving, setSaving] = useState(false);
+  const [deletingQuestionKey, setDeletingQuestionKey] = useState(null);
   const [error, setError] = useState("");
   const [scanModalOpen, setScanModalOpen] = useState(false);
   const [scanFile, setScanFile] = useState(null);
@@ -161,6 +173,40 @@ export default function Tests({ createMode = false }) {
     setQuestions((current) =>
       current.map((q, i) => (i === index ? { ...q, [key]: value } : q)),
     );
+  }
+
+  async function removeQuestion(key) {
+    const item = questions.find((question) => question.key === key);
+    if (!item || deletingQuestionKey || saving) return;
+    if (isQuestion(item) && questions.filter(isQuestion).length <= 1) {
+      setError("A test must have at least one question.");
+      return;
+    }
+
+    setError("");
+    try {
+      setDeletingQuestionKey(key);
+      if (editingTestId && !editingDraftId && item.id) {
+        await deleteInstituteTestItem(editingTestId, item.id);
+        if (isQuestion(item)) {
+          setTests((current) =>
+            current.map((test) =>
+              test.id === editingTestId
+                ? {
+                  ...test,
+                  question_count: Math.max(0, Number(test.question_count || 0) - 1),
+                }
+                : test,
+            ),
+          );
+        }
+      }
+      setQuestions((current) => current.filter((question) => question.key !== key));
+    } catch (e) {
+      setError(e.response?.data?.message || "Could not delete test item.");
+    } finally {
+      setDeletingQuestionKey(null);
+    }
   }
 
   function closeScanModal() {
@@ -353,17 +399,19 @@ export default function Tests({ createMode = false }) {
       return;
     }
     if (
+      !questions.some(isQuestion) ||
       questions.some(
         (q) =>
           !hasQuestionContent(q.question) ||
-          !q.optionA.trim() ||
-          !q.optionB.trim() ||
-          !q.optionC.trim() ||
-          !q.optionD.trim(),
+          (isQuestion(q) &&
+            (!q.optionA.trim() ||
+              !q.optionB.trim() ||
+              !q.optionC.trim() ||
+              !q.optionD.trim())),
       )
     ) {
       setError(
-        "Complete the question and all four options for all questions.",
+        "Add at least one question and complete the content and options for each item.",
       );
       return;
     }
@@ -379,13 +427,15 @@ export default function Tests({ createMode = false }) {
         batchId: form.batchId || null,
         studentId: form.studentId || null,
         questions: questions.map((q) => ({
+          id: q.id,
+          contentType: q.contentType || q.content_type || "QUESTION",
           question: q.question,
-          optionA: q.optionA,
-          optionB: q.optionB,
-          optionC: q.optionC,
-          optionD: q.optionD,
-          correctOption: q.correctOption,
-          marks: Number(q.marks),
+          optionA: isQuestion(q) ? q.optionA : null,
+          optionB: isQuestion(q) ? q.optionB : null,
+          optionC: isQuestion(q) ? q.optionC : null,
+          optionD: isQuestion(q) ? q.optionD : null,
+          correctOption: isQuestion(q) ? q.correctOption : null,
+          marks: isQuestion(q) ? Number(q.marks) : 0,
         })),
       };
       if (editingTestId) await updateInstituteTest(editingTestId, payload);
@@ -441,7 +491,7 @@ export default function Tests({ createMode = false }) {
         duration_minutes: form.durationMinutes,
         test_date: form.testDate,
         result_declaration_date: form.resultDeclarationDate,
-        question_count: questions.length,
+        question_count: questions.filter(isQuestion).length,
         submission_count: 0,
         attempt_count: 0,
         status: "DRAFT",
@@ -471,6 +521,7 @@ export default function Tests({ createMode = false }) {
     setQuestions(
       draft.questions.map((question) => ({
         ...question,
+        contentType: question.contentType || question.content_type || "QUESTION",
         key: question.key || createQuestionKey(),
       })),
     );
@@ -507,7 +558,9 @@ export default function Tests({ createMode = false }) {
         screenRecording: test.screen_recording, autoSubmitOnLeave: test.auto_submit_on_leave,
       });
       setQuestions((test.questions || []).map((q) => ({
+        id: q.id,
         key: createQuestionKey(),
+        contentType: q.content_type || "QUESTION",
         question: q.question, optionA: q.option_a || "", optionB: q.option_b || "",
         optionC: q.option_c || "", optionD: q.option_d || "",
         correctOption: q.correct_option || "A", marks: q.marks || 1,
@@ -866,53 +919,87 @@ export default function Tests({ createMode = false }) {
           </div>
         </div>
         <div className="question-list">
-          {questions.map((q, i) => (
-            <section className="question-editor" key={q.key}>
-              <h3>Question {i + 1}</h3>
-              <JoditEditor
-                value={q.question}
-                config={questionEditorConfig}
-                onBlur={(content) => updateQuestion(i, "question", content)}
-              />
-              <small className="question-markup-help">
-                Format the question or insert an image using the editor toolbar.
-              </small>
-              <div className="form-grid">
-                {["optionA", "optionB", "optionC", "optionD"].map((key, j) => (
-                  <input
-                    required
-                    key={key}
-                    placeholder={`Option ${String.fromCharCode(65 + j)}`}
-                    value={q[key]}
-                    onChange={(e) => updateQuestion(i, key, e.target.value)}
-                  />
-                ))}
-              </div>
-              <label>
-                Correct answer
-                <select
-                  value={q.correctOption}
-                  onChange={(e) =>
-                    updateQuestion(i, "correctOption", e.target.value)
-                  }
-                >
-                  {["A", "B", "C", "D"].map((x) => (
-                    <option key={x}>{x}</option>
-                  ))}
-                </select>
-              </label>
-              <br /><br />
-              <label>
-                Marks
-                <input
-                  type="number"
-                  min="1"
-                  value={q.marks}
-                  onChange={(e) => updateQuestion(i, "marks", e.target.value)}
-                />
-              </label>
-            </section>
-          ))}
+          {questions.map((q, i) => {
+            const questionBlock = isQuestion(q);
+            const blockNumber = questions
+              .slice(0, i + 1)
+              .filter((item) => isQuestion(item) === questionBlock).length;
+            return (
+              <section className="question-editor" key={q.key}>
+                <div className="question-editor-heading">
+                  <h3>{questionBlock ? "Question" : "Question Description"} {blockNumber}</h3>
+                  <button
+                    type="button"
+                    className="danger-button"
+                    disabled={
+                      saving ||
+                      deletingQuestionKey === q.key ||
+                      (questionBlock && questions.filter(isQuestion).length <= 1)
+                    }
+                    onClick={() => void removeQuestion(q.key)}
+                  >
+                    {deletingQuestionKey === q.key ? "Deleting…" : `Delete ${questionBlock ? "question" : "paragraph"}`}
+                  </button>
+                </div>
+                <br />
+                {questionBlock ? (
+                  <>
+                    <JoditEditor
+                      value={q.question}
+                      config={questionEditorConfig}
+                      onBlur={(content) => updateQuestion(i, "question", content)}
+                    />
+                    <small className="question-markup-help">
+                      Format the question or insert an image using the editor toolbar.
+                    </small>
+                    <div className="form-grid">
+                      {["optionA", "optionB", "optionC", "optionD"].map((key, j) => (
+                        <input
+                          required
+                          key={key}
+                          placeholder={`Option ${String.fromCharCode(65 + j)}`}
+                          value={q[key]}
+                          onChange={(e) => updateQuestion(i, key, e.target.value)}
+                        />
+                      ))}
+                    </div>
+                    <label>
+                      Correct answer
+                      <select
+                        value={q.correctOption}
+                        onChange={(e) =>
+                          updateQuestion(i, "correctOption", e.target.value)
+                        }
+                      >
+                        {["A", "B", "C", "D"].map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <br /><br />
+                    <label>
+                      Marks
+                      <input
+                        type="number"
+                        min="1"
+                        value={q.marks}
+                        onChange={(e) => updateQuestion(i, "marks", e.target.value)}
+                      />
+                    </label>
+                  </>
+                ) : (
+                  <label>
+                    <textarea
+                      rows={5}
+                      value={q.question}
+                      onChange={(e) => updateQuestion(i, "question", e.target.value)}
+                      placeholder="Enter text to display between questions"
+                    />
+                  </label>
+                )}
+              </section>
+            );
+          })}
         </div>
         <div className="question-actions">
           <button
@@ -923,20 +1010,17 @@ export default function Tests({ createMode = false }) {
           >
             Add question
           </button>
-          <button type="button" className="secondary-button" onClick={saveDraft} disabled={saving}>
-            {saving ? "Saving…" : "Save & Continue"}
-          </button>
           <button
             type="button"
-            className="danger-button"
-            disabled={questions.length === 1}
+            className="secondary-button"
             onClick={() =>
-              setQuestions((current) =>
-                current.length > 1 ? current.slice(0, -1) : current,
-              )
+              setQuestions((current) => [...current, emptyParagraph()])
             }
           >
-            Delete question
+            Add Ques Desc
+          </button>
+          <button type="button" className="secondary-button" onClick={saveDraft} disabled={saving}>
+            {saving ? "Saving…" : "Save & Continue"}
           </button>
           {(editingTestId || editingDraftId) && <button type="button" className="secondary-link" onClick={() => { setEditingTestId(null); setEditingDraftId(null); setQuestions([emptyQuestion()]); setError(""); navigate("/institute/tests"); }}>Cancel edit</button>}
           <button disabled={saving}>
