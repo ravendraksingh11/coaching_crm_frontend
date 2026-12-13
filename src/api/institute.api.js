@@ -134,6 +134,13 @@ export async function createTest(data) {
     return response.data;
 }
 
+export async function saveInstituteTestDraft(id, data) {
+    const response = id
+        ? await api.put(`/tests/drafts/${id}`, data)
+        : await api.post("/tests/drafts", data);
+    return response.data;
+}
+
 export async function getLatestToppers() {
     const response = await api.get('/tests/toppers/latest');
     return response.data;
@@ -146,6 +153,33 @@ export async function deactivateTest(id) {
 
 export async function getInstituteTests() {
     const response = await api.get("/tests/manage");
+    return response.data;
+}
+
+export async function getInstituteQuestionBank({ search = "", courseId = "" } = {}) {
+    const response = await api.get("/tests/question-bank", {
+        params: { search, courseId: courseId || undefined },
+    });
+    return response.data;
+}
+
+export async function checkQuestionImportDuplicates(questions) {
+    const response = await api.post("/tests/question-import/duplicates", { questions });
+    return response.data;
+}
+
+export async function importApprovedQuestionBankItems(data) {
+    const response = await api.post("/tests/question-bank/import", data);
+    return response.data;
+}
+
+export async function extractLegacyDocText(file) {
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await api.post("/tests/question-import/doc", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+        timeout: 120000,
+    });
     return response.data;
 }
 
