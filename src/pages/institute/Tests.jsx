@@ -6,6 +6,20 @@ import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import DataTable from "../../components/DataTable";
 import { removeScanResult, saveScanResult } from "../../utils/scanResultsStorage";
 import {
+  ArrowLeft,
+  Ban,
+  ClipboardCheck,
+  Eye,
+  FileText,
+  ListChecks,
+  Pencil,
+  Plus,
+  ScanLine,
+  Trash2,
+  Trophy,
+  UserPlus,
+} from "lucide-react";
+import {
   createTest,
   getBatches,
   getStudents,
@@ -621,10 +635,10 @@ export default function Tests({ createMode = false }) {
       header: "Test",
       value: (test) => test.title,
       render: (test) => (
-        <>
-          <strong>{test.title}</strong>
-          <small>{test.description || ""}</small>
-        </>
+        <div className="test-row-title">
+          <span className="test-row-title-icon"><FileText size={17} aria-hidden="true" /></span>
+          <span><strong>{test.title}</strong><small>{test.description || (test.isDraft ? "Draft test" : "No description")}</small></span>
+        </div>
       ),
     },
     {
@@ -653,7 +667,16 @@ export default function Tests({ createMode = false }) {
       header: "Submissions",
       value: (test) => test.submission_count ?? 0,
     },
-    { key: "status", header: "Status", value: (test) => test.status },
+    {
+      key: "status",
+      header: "Status",
+      value: (test) => test.isDraft ? "Draft" : test.status,
+      render: (test) => (
+        <span className={`test-status-badge ${test.isDraft ? "is-draft" : String(test.status || "").toLowerCase()}`}>
+          {test.isDraft ? "Draft" : test.status}
+        </span>
+      ),
+    },
     {
       key: "actions",
       header: "Actions",
@@ -662,23 +685,23 @@ export default function Tests({ createMode = false }) {
       value: () => "",
       render: (test) =>
         test.isDraft ? (
-          <div className="action-row">
-            <button type="button" onClick={() => editDraft(test)}>Edit</button>
+          <div className="test-row-actions" aria-label="Draft actions">
+            <button type="button" className="test-action-button test-action-edit" onClick={() => editDraft(test)}><Pencil size={14} aria-hidden="true" /> Edit</button>
             <button
               type="button"
-              className="danger-button"
+              className="danger-button test-action-button test-action-delete"
               onClick={() => removeDraft(test.id)}
             >
-              Delete draft
+              <Trash2 size={14} aria-hidden="true" /> Delete
             </button>
           </div>
         ) : (
-          <div className="action-row">
-            <Link className="button-link" to={`/institute/tests/${test.id}/view`}>View</Link>
-            <Link className="button-link secondary-link" to={`/institute/tests/${test.id}/students`}>Assign Student</Link>
-            <button type="button" onClick={() => editTest(test.id)} disabled={Number(test.submission_count) > 0 || Number(test.attempt_count) > 0}>Edit</button>
-            <button type="button" className="danger-button" onClick={() => removeTest(test.id)}>Delete</button>
-            {test.status === "ACTIVE" && <button type="button" className="danger-button" onClick={() => closeTest(test.id)}>Deactivate</button>}
+          <div className="test-row-actions" aria-label={`${test.title} actions`}>
+            <Link className="test-action-button test-action-view" to={`/institute/tests/${test.id}/view`}><Eye size={14} aria-hidden="true" /> View</Link>
+            <Link className="test-action-button test-action-assign" to={`/institute/tests/${test.id}/students`}><UserPlus size={14} aria-hidden="true" /> Assign</Link>
+            <button type="button" className="test-action-button test-action-edit" onClick={() => editTest(test.id)} disabled={Number(test.submission_count) > 0 || Number(test.attempt_count) > 0}><Pencil size={14} aria-hidden="true" /> Edit</button>
+            <button type="button" className="danger-button test-action-button test-action-delete" onClick={() => removeTest(test.id)}><Trash2 size={14} aria-hidden="true" /> Delete</button>
+            {test.status === "ACTIVE" && <button type="button" className="danger-button test-action-button test-action-deactivate" onClick={() => closeTest(test.id)}><Ban size={14} aria-hidden="true" /> Deactivate</button>}
           </div>
         ),
     },
@@ -686,9 +709,10 @@ export default function Tests({ createMode = false }) {
   const allTests = [...drafts, ...tests];
 
   return (
-    <div className="page">
-      <div className="page-header">
+    <div className={`page institute-tests-page ${createMode ? "institute-tests-create-page" : "institute-tests-overview-page"}`}>
+      <div className="page-header institute-tests-header">
         <div>
+          <div className="test-page-eyebrow"><ClipboardCheck size={15} aria-hidden="true" /> {createMode ? "TEST BUILDER" : "ASSESSMENT MANAGEMENT"}</div>
           <h1>{createMode ? (editingDraftId ? "Continue test draft" : editingTestId ? "Edit test" : "Create test") : "Tests"}</h1>
           <p>{createMode ? "Add test details, questions, and assign it to students." : "Manage tests, assignments, and results."}</p>
         </div>
@@ -696,19 +720,21 @@ export default function Tests({ createMode = false }) {
           <div className="page-header-actions">
             <button
               type="button"
+              className="test-scan-trigger"
               onClick={() => {
                 setScanError("");
                 setScanModalOpen(true);
               }}
             >
-              Scan doc/image
+              <ScanLine size={16} aria-hidden="true" /> Scan doc/image
             </button>
-            <Link className="button-link secondary-link" to="/institute/tests">
+            <Link className="button-link secondary-link test-back-link" to="/institute/tests">
+              <ArrowLeft size={16} aria-hidden="true" />
               Back to tests
             </Link>
           </div>
         ) : (
-          <Link className="button-link" to="/institute/tests/create">Create Test</Link>
+          <Link className="button-link test-create-cta" to="/institute/tests/create"><Plus size={17} aria-hidden="true" /> Create Test</Link>
         )}
       </div>
       {scanModalOpen && (
@@ -781,8 +807,13 @@ export default function Tests({ createMode = false }) {
       )}
       {error && <div className="error">{error}</div>}
       {!createMode && <>
-        <div className="dashboard-card">
-          <h2>Latest toppers</h2>
+        <div className="test-overview-stats">
+          <div className="test-overview-stat test-overview-total"><span><FileText size={20} aria-hidden="true" /></span><div><small>Total tests</small><strong>{allTests.length}</strong><p>Published tests and drafts</p></div></div>
+          <div className="test-overview-stat test-overview-active"><span><ListChecks size={20} aria-hidden="true" /></span><div><small>Active assessments</small><strong>{tests.filter((test) => test.status === "ACTIVE").length}</strong><p>Available to assigned students</p></div></div>
+          <div className="test-overview-stat test-overview-toppers"><span><Trophy size={20} aria-hidden="true" /></span><div><small>Latest toppers</small><strong>{toppers.length}</strong><p>Recent high-scoring students</p></div></div>
+        </div>
+        <div className="dashboard-card test-overview-card test-toppers-card">
+          <div className="test-section-heading"><span className="test-section-icon"><Trophy size={18} aria-hidden="true" /></span><div><h2>Latest toppers</h2><p>Recognize the latest standout performances.</p></div></div>
           {toppers.length ? (
             <DataTable
               columns={topperColumns}
@@ -795,14 +826,17 @@ export default function Tests({ createMode = false }) {
             <p>No test results available yet.</p>
           )}
         </div>
-        <div className="dashboard-card">
-          <h2>Created tests</h2>
+        <div className="dashboard-card test-overview-card test-list-card">
+          <div className="test-section-heading"><span className="test-section-icon"><ClipboardCheck size={18} aria-hidden="true" /></span><div><h2>Created tests</h2><p>Review drafts, assignments, and assessment activity.</p></div><span className="test-total-pill">{allTests.length} total</span></div>
           {allTests.length ? (
             <DataTable
               columns={testColumns}
               rows={allTests}
               rowKey={(test) => test.id}
               searchPlaceholder="Search tests..."
+              className="test-table-container"
+              cardClassName="test-table-card"
+              tableClassName="test-management-table"
             />
           ) : <p>No tests created yet.</p>}
         </div>

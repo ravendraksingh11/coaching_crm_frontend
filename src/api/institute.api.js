@@ -265,6 +265,66 @@ export async function getFeeSummary() {
     return response.data;
 }
 
+export async function getFeeDashboard(params = {}) {
+    const response = await api.get("/fees/dashboard", { params });
+    return response.data;
+}
+
+export async function getFeeTransactions(params = {}) {
+    const response = await api.get("/fees/transactions", { params });
+    return response.data;
+}
+
+export async function getPaymentHistory(params = {}) {
+    const response = await api.get("/fees/payments", { params });
+    return response.data;
+}
+
+export async function getPaymentDetails(id) {
+    const response = await api.get(`/fees/payments/${id}`);
+    return response.data;
+}
+
+export async function getFeeReport(params = {}) {
+    const response = await api.get("/fees/reports", { params });
+    return response.data;
+}
+
+export async function getFeeReminders(params = {}) {
+    const response = await api.get("/fees/reminders", { params });
+    return response.data;
+}
+
+export async function refundPayment(id, data) {
+    const response = await api.post(`/fees/payments/${id}/refund`, data);
+    return response.data;
+}
+
+export async function getFeeStructures() {
+    const response = await api.get("/fees/structures");
+    return response.data;
+}
+
+export async function createFeeStructure(data) {
+    const response = await api.post("/fees/structures", data);
+    return response.data;
+}
+
+export async function setFeeStructureStatus(id, active) {
+    const response = await api.patch(`/fees/structures/${id}/status`, { active });
+    return response.data;
+}
+
+export async function assignFeeStructure(id, data) {
+    const response = await api.post(`/fees/structures/${id}/assign`, data);
+    return response.data;
+}
+
+export async function applyStudentFeeAdjustment(studentId, feeId, data) {
+    const response = await api.post(`/fees/students/${studentId}/fees/${feeId}/adjustments`, data);
+    return response.data;
+}
+
 export async function getPendingFeeSubmissions() {
     const response = await api.get("/fees/submissions/pending");
     return response.data;
