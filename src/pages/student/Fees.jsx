@@ -1,4 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  CreditCard,
+  FileText,
+  RefreshCw,
+  WalletCards,
+} from "lucide-react";
 import DataTable from "../../components/DataTable";
 import { getMyFees, submitMyFeePayment } from "../../api/institute.api";
 
@@ -12,12 +20,38 @@ export default function Fees() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const load = useCallback(async () => {
-    setLoading(true);
-    try { const response = await getMyFees(); setFees(response.data || []); }
+    try {
+      const response = await getMyFees();
+      setFees(response.data || []);
+      setError("");
+    }
     catch (e) { setError(e.response?.data?.message || "Could not load your fees"); }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    getMyFees()
+      .then((response) => {
+        if (!active) return;
+        setFees(response.data || []);
+        setError("");
+      })
+      .catch((e) => {
+        if (active) setError(e.response?.data?.message || "Could not load your fees");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function refresh() {
+    setLoading(true);
+    setError("");
+    load();
+  }
 
   function updateForm(feeId, field, value) {
     setPaymentForms((current) => ({ ...current, [feeId]: { ...current[feeId], [field]: value } }));
@@ -76,8 +110,9 @@ export default function Fees() {
       header: "Status",
       value: (fee) => fee.status,
       render: (fee) => (
-        <>
-          <span className={`status ${fee.status === "PAID" ? "active" : "trial"}`}>
+        <span className="student-fee-status-wrap">
+          <span className={`student-fee-status ${fee.status === "PAID" ? "paid" : "pending"}`}>
+            <span />
             {fee.status}
           </span>
           {fee.submissions
@@ -87,7 +122,7 @@ export default function Fees() {
                 Payment {currency(submission.amount)} pending review
               </small>
             ))}
-        </>
+        </span>
       ),
     },
     {
@@ -100,7 +135,7 @@ export default function Fees() {
         Number(fee.balance) > 0 ? (
           <form
             onSubmit={(event) => submit(event, fee)}
-            className="student-fee-form"
+            className="student-fee-form student-fee-payment-form"
           >
             <input
               type="number"
@@ -145,11 +180,91 @@ export default function Fees() {
     },
   ];
 
-  if (loading) return <div className="page-loading">Loading fees…</div>;
-  return <div className="page">
-    <div className="page-header"><div><h1>My Fees</h1><p>Pending balances and submitted payments</p></div><button onClick={load}>Refresh</button></div>
-    {error && <div className="error">{error}</div>}{notice && <div className="success">{notice}</div>}
-    {!fees.length ? <div className="dashboard-card">You have no fee records.</div> : <DataTable columns={columns} rows={fees} rowKey={(fee) => fee.id} searchPlaceholder="Search fees..." />}
-    <p className="muted">Submitted payments remain pending until your institute confirms receipt.</p>
-  </div>;
+  const outstandingFees = fees.filter((fee) => Number(fee.balance) > 0);
+  const outstandingTotal = outstandingFees.reduce(
+    (total, fee) => total + Number(fee.balance || 0),
+    0,
+  );
+  const paidCount = fees.filter((fee) => fee.status === "PAID").length;
+
+  if (loading && !fees.length) {
+    return <div className="student-portal-loading" role="status">Loading your fee details…</div>;
+  }
+
+  return (
+    <div className="page student-portal-page student-fees-page">
+      <header className="student-portal-hero">
+        <div>
+          <span className="student-portal-eyebrow">PAYMENT OVERVIEW</span>
+          <h1>My fees</h1>
+          <p>Review your fee records and submit payments for outstanding balances.</p>
+        </div>
+        <button
+          className="student-portal-refresh"
+          type="button"
+          onClick={refresh}
+          disabled={loading}
+        >
+          <RefreshCw size={16} className={loading ? "student-refresh-spinning" : ""} />
+          {loading ? "Refreshing…" : "Refresh"}
+        </button>
+      </header>
+
+      <section className="student-portal-stats student-fee-stats" aria-label="Fee summary">
+        <article className="student-portal-stat">
+          <span className="student-portal-stat-icon blue"><FileText size={19} /></span>
+          <span><small>Fee records</small><strong>{fees.length.toLocaleString("en-IN")}</strong></span>
+          <ArrowUpRight size={16} className="student-portal-stat-arrow" />
+        </article>
+        <article className="student-portal-stat">
+          <span className="student-portal-stat-icon amber"><WalletCards size={19} /></span>
+          <span><small>Outstanding</small><strong>{currency(outstandingTotal)}</strong></span>
+          <ArrowUpRight size={16} className="student-portal-stat-arrow" />
+        </article>
+        <article className="student-portal-stat">
+          <span className="student-portal-stat-icon green"><CheckCircle2 size={19} /></span>
+          <span><small>Paid in full</small><strong>{paidCount.toLocaleString("en-IN")}</strong></span>
+          <ArrowUpRight size={16} className="student-portal-stat-arrow" />
+        </article>
+        <article className="student-portal-stat">
+          <span className="student-portal-stat-icon violet"><CreditCard size={19} /></span>
+          <span><small>Needs payment</small><strong>{outstandingFees.length.toLocaleString("en-IN")}</strong></span>
+          <ArrowUpRight size={16} className="student-portal-stat-arrow" />
+        </article>
+      </section>
+
+      {error && <div className="student-portal-alert" role="alert">{error}</div>}
+      {notice && <div className="student-fee-notice" role="status">{notice}</div>}
+
+      {!fees.length ? (
+        <div className="student-portal-empty">
+          <span className="student-portal-empty-icon"><WalletCards size={23} /></span>
+          <h2>No fee records yet</h2>
+          <p>Your institute’s fee records will appear here when they’re assigned.</p>
+        </div>
+      ) : (
+        <section className="student-portal-panel">
+          <div className="student-portal-panel-heading">
+            <div>
+              <h2>Fee history</h2>
+              <p>Review balances and submit payment details for confirmation.</p>
+            </div>
+            <span>{fees.length.toLocaleString("en-IN")} records</span>
+          </div>
+          <DataTable
+            columns={columns}
+            rows={fees}
+            rowKey={(fee) => fee.id}
+            searchPlaceholder="Search fees..."
+            className="student-portal-table-wrap"
+            cardClassName="student-portal-table-card"
+            tableClassName="student-fees-table"
+          />
+        </section>
+      )}
+      <p className="student-fees-footnote">
+        Submitted payments remain pending until your institute confirms receipt.
+      </p>
+    </div>
+  );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Building2, CheckCircle2, KeyRound, LockKeyhole, ShieldCheck } from "lucide-react";
 import {
   getInstituteSettings,
   updateInstituteName,
@@ -14,9 +15,17 @@ export default function Settings() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
+    let active = true;
     getInstituteSettings()
-      .then((result) => setInstituteName(result.data?.name || ""))
-      .catch((err) => setError(err.response?.data?.message || "Could not load institute settings"));
+      .then((result) => {
+        if (active) setInstituteName(result.data?.name || "");
+      })
+      .catch((err) => {
+        if (active) setError(err.response?.data?.message || "Could not load institute settings");
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function saveName(event) {
@@ -63,32 +72,109 @@ export default function Settings() {
   }
 
   return (
-    <div className="page settings-page">
-      <div className="page-header">
-        <div><h1>Settings</h1><p>Update your institute profile and administrator password.</p></div>
+    <div className="page settings-page institute-settings-page">
+      <header className="settings-hero">
+        <div>
+          <span className="settings-eyebrow">INSTITUTE CONTROL CENTER</span>
+          <h1>Settings</h1>
+          <p>Manage your institute identity and keep your administrator account secure.</p>
+        </div>
+        <div className="settings-hero-badge">
+          <span><ShieldCheck size={21} /></span>
+          <div><small>Workspace security</small><strong>Profile &amp; access</strong></div>
+        </div>
+      </header>
+
+      {error && <div className="settings-feedback error" role="alert">{error}</div>}
+      {notice && (
+        <div className="settings-feedback settings-feedback-success" role="status">
+          <CheckCircle2 size={18} />
+          {notice}
+        </div>
+      )}
+
+      <div className="settings-sections">
+        <section className="dashboard-card settings-card settings-panel">
+          <header className="settings-panel-heading">
+            <span className="settings-panel-icon identity"><Building2 size={20} /></span>
+            <div>
+              <span className="settings-panel-kicker">PROFILE</span>
+              <h2>Institute identity</h2>
+              <p>This name identifies your institute across the application.</p>
+            </div>
+          </header>
+          <form className="settings-form settings-name-form" onSubmit={saveName}>
+            <label className="settings-field">
+              <span>Institute name</span>
+              <input
+                required
+                maxLength={255}
+                value={instituteName}
+                onChange={(event) => setInstituteName(event.target.value)}
+                placeholder="Enter your institute name"
+              />
+              <small>Maximum 255 characters.</small>
+            </label>
+            <button type="submit" disabled={nameSaving || !instituteName.trim()}>
+              <Building2 size={16} />
+              {nameSaving ? "Saving…" : "Save institute name"}
+            </button>
+          </form>
+        </section>
+
+        <section className="dashboard-card settings-card settings-panel">
+          <header className="settings-panel-heading">
+            <span className="settings-panel-icon security"><LockKeyhole size={20} /></span>
+            <div>
+              <span className="settings-panel-kicker">ACCOUNT SECURITY</span>
+              <h2>Change password</h2>
+              <p>Use your current password to set a new administrator password.</p>
+            </div>
+          </header>
+          <form className="settings-form password-settings-form" onSubmit={changePassword} autoComplete="off">
+            <label className="settings-field">
+              <span>Current password</span>
+              <input
+                type="password"
+                autoComplete="current-password"
+                required
+                value={passwordForm.currentPassword}
+                onChange={(event) => setPasswordForm({ ...passwordForm, currentPassword: event.target.value })}
+              />
+            </label>
+            <label className="settings-field">
+              <span>New password</span>
+              <input
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                required
+                value={passwordForm.newPassword}
+                onChange={(event) => setPasswordForm({ ...passwordForm, newPassword: event.target.value })}
+              />
+              <small>Use at least 8 characters.</small>
+            </label>
+            <label className="settings-field">
+              <span>Confirm new password</span>
+              <input
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                required
+                value={passwordForm.confirmPassword}
+                onChange={(event) => setPasswordForm({ ...passwordForm, confirmPassword: event.target.value })}
+              />
+            </label>
+            <div className="settings-password-action">
+              <button type="submit" disabled={passwordSaving}>
+                <KeyRound size={16} />
+                {passwordSaving ? "Updating…" : "Change password"}
+              </button>
+              <span><ShieldCheck size={15} /> Passwords are securely protected.</span>
+            </div>
+          </form>
+        </section>
       </div>
-      {error && <div className="error" role="alert">{error}</div>}
-      {notice && <div className="settings-notice" role="status">{notice}</div>}
-
-      <section className="dashboard-card settings-card">
-        <h2>Institute name</h2>
-        <p>This name is used to identify your institute in the application.</p>
-        <form className="settings-form" onSubmit={saveName}>
-          <label>Institute name<input required maxLength={255} value={instituteName} onChange={(event) => setInstituteName(event.target.value)} /></label>
-          <button disabled={nameSaving || !instituteName.trim()}>{nameSaving ? "Saving…" : "Save institute name"}</button>
-        </form>
-      </section>
-
-      <section className="dashboard-card settings-card">
-        <h2>Change password</h2>
-        <p>Enter your current password and choose a new password.</p>
-        <form className="settings-form password-settings-form" onSubmit={changePassword} autoComplete="off">
-          <label>Current password<input type="password" autoComplete="current-password" required value={passwordForm.currentPassword} onChange={(event) => setPasswordForm({ ...passwordForm, currentPassword: event.target.value })} /></label>
-          <label>New password<input type="password" autoComplete="new-password" minLength={8} required value={passwordForm.newPassword} onChange={(event) => setPasswordForm({ ...passwordForm, newPassword: event.target.value })} /></label>
-          <label>Confirm new password<input type="password" autoComplete="new-password" minLength={8} required value={passwordForm.confirmPassword} onChange={(event) => setPasswordForm({ ...passwordForm, confirmPassword: event.target.value })} /></label>
-          <button disabled={passwordSaving}>{passwordSaving ? "Updating…" : "Change password"}</button>
-        </form>
-      </section>
     </div>
   );
 }
