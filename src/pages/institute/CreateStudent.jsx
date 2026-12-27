@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
+  ArrowLeft,
+  Check,
+  GraduationCap,
+  Info,
+  UserPlus,
+} from "lucide-react";
+import {
   createStudent,
   getBatches,
   getNextAdmissionNumber,
@@ -135,173 +142,266 @@ export default function CreateStudent() {
   }
 
   return (
-    <div className="page">
-      <div className="page-header">
-        <div>
-          <h1>{isEditing ? "Edit Student" : "Add Student"}</h1>
+    <div className="page student-entry-page">
+      <header className="student-entry-header">
+        <div className="student-entry-title">
+          <span className="student-entry-eyebrow">STUDENT MANAGEMENT</span>
+          <h1>{isEditing ? "Update student profile" : "Add a new student"}</h1>
           <p>
             {isEditing
-              ? "Update the student details below."
-              : "Enter the student details below."}
+              ? "Keep student and family details accurate and up to date."
+              : "Create a student profile and get them started at your institute."}
           </p>
         </div>
-        <Link className="button-link secondary-link" to="/institute/students">
-          Back to students
+        <Link className="student-entry-back" to="/institute/students">
+          <ArrowLeft size={16} />
+          All students
         </Link>
-      </div>
+      </header>
+
       {admissionNumberError && (
-        <div className="error" role="alert">
+        <div className="student-entry-error" role="alert">
+          <Info size={17} />
           {admissionNumberError}
         </div>
       )}
+
       <form
         onSubmit={handleSubmit}
-        className="form-grid student-form"
+        className="student-entry-form"
         autoComplete="off"
       >
-        <input
-          name="name"
-          value={form.name}
-          onChange={handleChange}
-          placeholder="Student name"
-          required
-        />
-        {!isEditing && (
-          <input
-            name="email"
-            type="email"
-            autoComplete="off"
-            value={form.email}
-            onChange={handleChange}
-            placeholder="Email"
-            required
-          />
-        )}
-        <input
-          name="phone"
-          value={form.phone}
-          onChange={handleChange}
-          placeholder="Phone"
-        />
-        {!isEditing && (
-          <input
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            value={form.password}
-            onChange={handleChange}
-            placeholder="Password"
-            required
-          />
-        )}
-        <label>
-          Admission number
-          <input
-            name="admissionNumber"
-            value={form.admissionNumber}
-            placeholder={
-              loadingAdmissionNumber ? "Loading…" : "Admission number"
-            }
-            readOnly
-            required
-          />
-        </label>
-        <input
-          name="fatherName"
-          value={form.fatherName}
-          onChange={handleChange}
-          placeholder="Father name"
-        />
-        <input
-          name="motherName"
-          value={form.motherName}
-          onChange={handleChange}
-          placeholder="Mother name"
-        />
-        <input
-          name="dateOfBirth"
-          type="date"
-          value={form.dateOfBirth}
-          onChange={handleChange}
-        />
-        {!isEditing && (
-          <select
-            name="batchId"
-            value={form.batchId}
-            required={form.feePaying && form.feeFrequency === "MONTHLY"}
-            onChange={handleChange}
-          >
-            <option value="">Select Batch</option>
-            {batches.map((batch) => (
-              <option key={batch.id} value={batch.id}>
-                {batch.name}
-                {batch.end_date
-                  ? ` · ends ${String(batch.end_date).slice(0, 10)}`
-                  : " · no end date"}
-              </option>
-            ))}
-          </select>
-        )}
-        {!isEditing && (
-          <div className="checkbox-filed">
-            <label>
-              Student is paying fees
-            </label>
-
-            <input
-              type="checkbox"
-              name="feePaying"
-              checked={form.feePaying}
-              onChange={(e) =>
-                setForm((current) => ({
-                  ...current,
-                  feePaying: e.target.checked,
-                }))
-              }
-            />
+        <section className="student-entry-card">
+          <div className="student-entry-section-heading">
+            <span className="student-entry-section-icon">
+              <GraduationCap size={19} />
+            </span>
+            <div>
+              <h2>Student details</h2>
+              <p>Basic information and account access.</p>
+            </div>
+            <span className="student-entry-section-step">01</span>
           </div>
-        )}
-        {!isEditing && form.feePaying && (
-          <>
-            <label>
-              Fee amount
+          <div className="student-entry-fields">
+            <label className="student-entry-field student-entry-field-wide">
+              Student name <span className="student-entry-required">Required</span>
               <input
-                name="feeAmount"
-                type="number"
-                min="0.01"
-                step="0.01"
-                required
-                value={form.feeAmount}
+                name="name"
+                value={form.name}
                 onChange={handleChange}
-                placeholder="Amount"
+                placeholder="Enter full name"
+                autoComplete="name"
+                required
               />
             </label>
-            <label>
-              Payment schedule
-              <select
-                name="feeFrequency"
-                required
-                value={form.feeFrequency}
-                onChange={handleChange}
-              >
-                <option value="ONE_TIME">One-time payment</option>
-                <option value="MONTHLY">Monthly</option>
-              </select>
-            </label>
-            {form.feeFrequency === "MONTHLY" && (
-              <p className="form-hint">
-                Monthly fees are due on the registration day of each month and
-                stop at the selected batch end date.
-              </p>
+            {!isEditing && (
+              <label className="student-entry-field">
+                Email address <span className="student-entry-required">Required</span>
+                <input
+                  name="email"
+                  type="email"
+                  autoComplete="off"
+                  value={form.email}
+                  onChange={handleChange}
+                  placeholder="student@example.com"
+                  required
+                />
+              </label>
             )}
-          </>
-        )}
-        <button
-          type="submit"
-          disabled={loadingAdmissionNumber || !form.admissionNumber}
-        >
-          {isEditing ? "Save changes" : "Add Student"}
-        </button>
+            <label className="student-entry-field">
+              Phone number
+              <input
+                name="phone"
+                type="tel"
+                value={form.phone}
+                onChange={handleChange}
+                placeholder="Enter phone number"
+                autoComplete="tel"
+              />
+            </label>
+            {!isEditing && (
+              <label className="student-entry-field">
+                Temporary password <span className="student-entry-required">Required</span>
+                <input
+                  name="password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={form.password}
+                  onChange={handleChange}
+                  placeholder="Create a sign-in password"
+                  required
+                />
+              </label>
+            )}
+            <label className="student-entry-field">
+              Date of birth
+              <input
+                name="dateOfBirth"
+                type="date"
+                value={form.dateOfBirth}
+                onChange={handleChange}
+                autoComplete="bday"
+              />
+            </label>
+          </div>
+        </section>
+
+        <section className="student-entry-card">
+          <div className="student-entry-section-heading">
+            <span className="student-entry-section-icon guardians">
+              <UserPlus size={18} />
+            </span>
+            <div>
+              <h2>Parent &amp; guardian</h2>
+              <p>Add family contacts for the student record.</p>
+            </div>
+            <span className="student-entry-section-step">02</span>
+          </div>
+          <div className="student-entry-fields">
+            <label className="student-entry-field">
+              Father’s name
+              <input
+                name="fatherName"
+                value={form.fatherName}
+                onChange={handleChange}
+                placeholder="Enter father’s name"
+                autoComplete="off"
+              />
+            </label>
+            <label className="student-entry-field">
+              Mother’s name
+              <input
+                name="motherName"
+                value={form.motherName}
+                onChange={handleChange}
+                placeholder="Enter mother’s name"
+                autoComplete="off"
+              />
+            </label>
+          </div>
+        </section>
+
+        <section className="student-entry-card">
+          <div className="student-entry-section-heading">
+            <span className="student-entry-section-icon enrollment">
+              <Check size={18} />
+            </span>
+            <div>
+              <h2>Enrollment &amp; fees</h2>
+              <p>Assign an admission number, batch, and fee plan.</p>
+            </div>
+            <span className="student-entry-section-step">03</span>
+          </div>
+          <div className="student-entry-fields">
+            <label className="student-entry-field">
+              Admission number
+              <input
+                name="admissionNumber"
+                value={form.admissionNumber}
+                placeholder={
+                  loadingAdmissionNumber ? "Generating number…" : "Admission number"
+                }
+                readOnly
+                required
+              />
+              <small>Assigned automatically by your institute.</small>
+            </label>
+            {!isEditing && (
+              <label className="student-entry-field">
+                Batch
+                <select
+                  name="batchId"
+                  value={form.batchId}
+                  required={form.feePaying && form.feeFrequency === "MONTHLY"}
+                  onChange={handleChange}
+                >
+                  <option value="">Select a batch</option>
+                  {batches.map((batch) => (
+                    <option key={batch.id} value={batch.id}>
+                      {batch.name}
+                      {batch.end_date
+                        ? ` · ends ${String(batch.end_date).slice(0, 10)}`
+                        : " · no end date"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+
+          {!isEditing && (
+            <div className="student-entry-fee-area">
+              <label className="student-entry-fee-toggle">
+                <input
+                  type="checkbox"
+                  name="feePaying"
+                  checked={form.feePaying}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      feePaying: event.target.checked,
+                    }))
+                  }
+                />
+                <span className="student-entry-fee-toggle-copy">
+                  <strong>Set up student fees now</strong>
+                  <small>Enable this if the student will be paying fees.</small>
+                </span>
+              </label>
+
+              {form.feePaying && (
+                <div className="student-entry-fields student-entry-fee-fields">
+                  <label className="student-entry-field">
+                    Fee amount <span className="student-entry-required">Required</span>
+                    <input
+                      name="feeAmount"
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      required
+                      value={form.feeAmount}
+                      onChange={handleChange}
+                      placeholder="Enter amount"
+                    />
+                  </label>
+                  <label className="student-entry-field">
+                    Payment schedule <span className="student-entry-required">Required</span>
+                    <select
+                      name="feeFrequency"
+                      required
+                      value={form.feeFrequency}
+                      onChange={handleChange}
+                    >
+                      <option value="ONE_TIME">One-time payment</option>
+                      <option value="MONTHLY">Monthly</option>
+                    </select>
+                  </label>
+                  {form.feeFrequency === "MONTHLY" && (
+                    <p className="student-entry-fee-note">
+                      Monthly fees are due on the registration day of each
+                      month and stop at the selected batch end date.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        <footer className="student-entry-footer">
+          <p>Required fields are labeled above.</p>
+          <div>
+            <Link to="/institute/students">Cancel</Link>
+            <button
+              className="student-entry-submit"
+              type="submit"
+              disabled={loadingAdmissionNumber || !form.admissionNumber}
+            >
+              <Check size={17} />
+              {isEditing ? "Save changes" : "Create student"}
+            </button>
+          </div>
+        </footer>
       </form>
     </div>
   );
